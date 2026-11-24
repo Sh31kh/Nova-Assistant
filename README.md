@@ -1,7 +1,6 @@
 # Nova Assistant
 
-Work in progress — local voice assistant for Windows. Not yet ready for
-general use.
+An open-source, locally powered AI voice assistant for Windows, built with Python. Combines speech recognition, local LLMs and task automation to create a lightweight, privacy-conscious desktop assistant. Actively in development.
 
 ## Setup (partial, expanding as the project develops)
 1. `pip install -r requirements.txt`
