@@ -1,24 +1,168 @@
-# tools.py
-"""tools.py — Phase 1 tool implementations, config-driven.
 
-open_application now supports optional launch_args (e.g. Steam's
--applaunch <appid>). Apps with no args behave exactly as before —
-os.startfile for the plain case, subprocess.Popen only when args exist,
-since os.startfile can't pass command-line arguments at all.
-"""
+# tools.py
+"""tools.py — Phase 1 tool implementations, config-driven."""
 
 import subprocess
 import webbrowser
 import urllib.parse
 import os
+import time
+import ctypes
+from ctypes import wintypes
+
+import keyboard
 from spotify_client import send_command
 
 _cfg = None
+
+BROWSER_PROCESSES = {
+    "opera.exe",
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "brave.exe",
+    "vivaldi.exe",
+}
 
 
 def configure(cfg):
     global _cfg
     _cfg = cfg
+
+
+def _get_active_browser_path() -> str | None:
+    """Return the executable path of the foreground browser, if supported."""
+    user32 = ctypes.windll.user32
+    kernel32 = ctypes.windll.kernel32
+
+    user32.GetForegroundWindow.restype = wintypes.HWND
+
+    user32.GetWindowThreadProcessId.argtypes = [
+        wintypes.HWND,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+    hwnd = user32.GetForegroundWindow()
+    if not hwnd:
+        return None
+
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [
+        wintypes.DWORD,
+        wintypes.BOOL,
+        wintypes.DWORD,
+    ]
+
+    kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
+    kernel32.QueryFullProcessImageNameW.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    process = kernel32.OpenProcess(
+        PROCESS_QUERY_LIMITED_INFORMATION,
+        False,
+        pid.value,
+    )
+
+    if not process:
+        return None
+
+    try:
+        buffer = ctypes.create_unicode_buffer(1024)
+        size = wintypes.DWORD(len(buffer))
+
+        success = kernel32.QueryFullProcessImageNameW(
+            process,
+            0,
+            buffer,
+            ctypes.byref(size),
+        )
+
+        if not success:
+            return None
+
+        executable_path = buffer.value
+        process_name = os.path.basename(executable_path).lower()
+
+        if process_name not in BROWSER_PROCESSES:
+            return None
+
+        return executable_path
+
+    finally:
+        kernel32.CloseHandle(process)
+
+
+def browser_close_tab() -> dict:
+    """Close the selected tab in the foreground browser."""
+    browser_path = _get_active_browser_path()
+
+    print(f"[browser] Detected foreground browser: {browser_path}")
+
+    if browser_path is None:
+        return {
+            "success": False,
+            "message": "No supported browser is currently in the foreground.",
+        }
+
+    try:
+        keyboard.send("ctrl+w")
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Couldn't close the browser tab: {e}",
+        }
+
+    return {
+        "success": True,
+        "message": "Closed the current browser tab.",
+    }
+
+
+def browser_close_all_tabs() -> dict:
+    """Close the foreground browser window and reopen it with a blank tab."""
+    browser_path = _get_active_browser_path()
+
+    if browser_path is None:
+        return {
+            "success": False,
+            "message": "No supported browser is currently in the foreground.",
+        }
+
+    try:
+        keyboard.send("ctrl+shift+w")
+
+        # Allow the browser window to close before reopening it.
+        time.sleep(0.7)
+
+        subprocess.Popen([
+            browser_path,
+            "--new-window",
+            "about:blank",
+        ])
+
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Couldn't close and reopen the browser: {e}",
+        }
+
+    return {
+        "success": True,
+        "message": "Closed all tabs in the current browser window and opened a fresh window.",
+    }
 
 
 def open_application(application: str) -> dict:
@@ -36,13 +180,8 @@ def open_application(application: str) -> dict:
 
     try:
         if args:
-            # Needs real arguments (e.g. Steam's -applaunch) — os.startfile
-            # can't pass these, so use Popen. Requires a real .exe path,
-            # not a .lnk shortcut (Popen won't resolve shortcuts).
             subprocess.Popen([target, *args])
         else:
-            # Plain launch, no arguments — os.startfile handles both .exe
-            # and .lnk correctly, so keep using it for the simple case.
             os.startfile(target)
     except FileNotFoundError:
         return {
@@ -98,6 +237,7 @@ def browser_search(query: str) -> dict:
 def unsupported_request(reason: str) -> dict:
     return {"success": False, "message": f"I can't do that yet: {reason}"}
 
+
 def browser_open_site(site: str) -> dict:
     if _cfg is None:
         return {"success": False, "message": "Tools not configured — call configure(cfg) at startup."}
@@ -117,41 +257,76 @@ def browser_open_site(site: str) -> dict:
     return {"success": True, "message": f"Opened {site}."}
 
 
-def spotify_play() -> dict:
-    result = send_command("play")
+# Spotify tools
+
+def _spotify_command(command: str, success_message: str, error_message: str) -> dict:
+    result = send_command(command)
+
     if not result.get("success"):
-        return {"success": False, "message": f"Couldn't play Spotify: {result.get('error', 'unknown error')}"}
-    return {"success": True, "message": "Playing."}
+        return {
+            "success": False,
+            "message": f"{error_message}: {result.get('error', 'unknown error')}",
+        }
+
+    return {"success": True, "message": success_message}
+
+
+def spotify_play() -> dict:
+    return _spotify_command("play", "Playing.", "Couldn't play Spotify")
 
 
 def spotify_pause() -> dict:
-    result = send_command("pause")
-    if not result.get("success"):
-        return {"success": False, "message": f"Couldn't pause Spotify: {result.get('error', 'unknown error')}"}
-    return {"success": True, "message": "Paused."}
+    return _spotify_command("pause", "Paused.", "Couldn't pause Spotify")
 
 
 def spotify_next() -> dict:
-    result = send_command("next")
-    if not result.get("success"):
-        return {"success": False, "message": f"Couldn't skip: {result.get('error', 'unknown error')}"}
-    return {"success": True, "message": "Skipped to next track."}
+    return _spotify_command("next", "Skipped to next track.", "Couldn't skip")
 
 
 def spotify_previous() -> dict:
-    result = send_command("previous")
-    if not result.get("success"):
-        return {"success": False, "message": f"Couldn't go back: {result.get('error', 'unknown error')}"}
-    return {"success": True, "message": "Went back a track."}
+    return _spotify_command("previous", "Went back a track.", "Couldn't go back a track")
+
+
+def spotify_restart() -> dict:
+    return _spotify_command("restart", "Restarted the current track.", "Couldn't restart the track")
+
+
+def spotify_repeat_track() -> dict:
+    return _spotify_command("repeat_track", "Repeating the current track.", "Couldn't enable track repeat")
+
+
+def spotify_repeat_context() -> dict:
+    return _spotify_command("repeat_context", "Repeating the current playlist or album.", "Couldn't enable playlist repeat")
+
+
+def spotify_repeat_off() -> dict:
+    return _spotify_command("repeat_off", "Repeat is off.", "Couldn't disable repeat")
+
+
+def spotify_shuffle_on() -> dict:
+    return _spotify_command("shuffle_on", "Shuffle enabled.", "Couldn't enable shuffle")
+
+
+def spotify_shuffle_off() -> dict:
+    return _spotify_command("shuffle_off", "Shuffle disabled.", "Couldn't disable shuffle")
+
 
 TOOL_REGISTRY = {
     "open_application": open_application,
     "close_application": close_application,
     "browser_search": browser_search,
     "browser_open_site": browser_open_site,
+    "browser_close_tab": browser_close_tab,
+    "browser_close_all_tabs": browser_close_all_tabs,
     "spotify_play": spotify_play,
     "spotify_pause": spotify_pause,
     "spotify_next": spotify_next,
     "spotify_previous": spotify_previous,
+    "spotify_restart": spotify_restart,
+    "spotify_repeat_track": spotify_repeat_track,
+    "spotify_repeat_context": spotify_repeat_context,
+    "spotify_repeat_off": spotify_repeat_off,
+    "spotify_shuffle_on": spotify_shuffle_on,
+    "spotify_shuffle_off": spotify_shuffle_off,
     "unsupported_request": unsupported_request,
 }

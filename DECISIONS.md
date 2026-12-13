@@ -506,3 +506,91 @@ mismatches occurred, common phrasings (play/pause/unpause/skip/back)
 all work, and this matches the already-documented non-zero baseline
 error rate for this model. Revisit only if it becomes a real annoyance
 in practice.
+
+## 2026-09-13: Spotify — dual-backend plan (Spicetify now, Web API later)
+Corrected from an earlier same-day entry that rejected the Web API path
+as redundant. That reasoning was incomplete — it only considered
+functional capability, not user cost. Spicetify requires installing a
+third-party client modification; some Premium users will reasonably not
+want that, and for them the official Web API (OAuth, no client
+modification) is genuinely the better fit. Free users have no Web API
+playback option regardless (Premium-gated), so Spicetify remains their
+only path.
+Decision: support both as independently configurable backends, selected
+via config.yaml, sharing the same tool names/interface in llm.py/
+tools.py (same pattern as TTS's speak() not caring whether Piper or SAPI
+is underneath). Spicetify backend is built and working now (see earlier
+entries). Web API backend is real, separate future work — deliberately
+not started tonight, since it's a genuine second OAuth integration
+deserving its own focused session, not something to rush alongside
+Spicetify's momentum.
+
+## 2026-12-13: Spotify — Spicetify WebSocket integration implemented and tested
+
+Spotify integration initially failed with "Spicetify not connected" because NOVA's Python WebSocket server had no registered Spicetify client. Implemented a dedicated novaSpotify.js extension rather than modifying the existing WebNowPlaying extension (designed for Rainmeter, using a separate WebSocket endpoint).
+
+Extension connects to NOVA's existing WebSocket server at 127.0.0.1:8765, registers as spicetify, and handles the existing play, pause, next and previous commands from tools.py. Registered through Spicetify's extensions configuration and applied successfully.
+
+Validation: confirmed [spotify] Spicetify registered. on startup. Play, pause, next and previous commands all successfully reach Spotify. Previous-track behaviour currently restarts the current track in some circumstances, consistent with Spotify's player behaviour rather than a connection failure.
+
+Existing WebNowPlaying extension left untouched. No changes required to NOVA's Python command interface. Spicetify is now the working Spotify playback backend; the separately planned Web API backend remains future work.
+
+## 2026-12-13: Spotify — playback controls extended and tested
+
+Extended NOVA's existing Spicetify WebSocket integration with six additional Spotify commands: restart current track, repeat current track, repeat playlist/album, disable repeat, enable shuffle and disable shuffle. Updated `llm.py` with dedicated tool definitions and clearer routing instructions, `tools.py` with corresponding Python functions and registry entries, and `novaSpotify.js` with the Spicetify playback implementations.
+
+Also improved previous-track handling: when playback is more than three seconds into a track, NOVA sends two previous-track commands with a short delay to move past Spotify's normal current-track restart behaviour. Near the beginning of a track, it sends one command.
+
+Validation: all seven tested actions worked successfully: restart, repeat track, repeat context, repeat off, shuffle on, shuffle off and previous track. Existing play, pause and next functionality remains in place.
+
+No changes required to `spotify_client.py` or the underlying WebSocket protocol.
+
+
+## 2026-12-13: Browser tab management — implemented and tested
+
+Added two browser-management tools to NOVA:
+
+- `browser_close_tab`: Closes the currently selected tab in the foreground supported browser.
+- `browser_close_all_tabs`: Closes the foreground browser window and reopens the same browser with a fresh blank page (`about:blank`).
+
+Implemented foreground browser detection using Windows API calls to identify the active window's process and retrieve its executable path. This allows NOVA to target the browser currently in use rather than assuming the default browser.
+
+Supported browsers currently include Opera, Chrome, Edge, Firefox, Brave and Vivaldi.
+
+Updated `llm.py` with both tool definitions and routing instructions, and registered both implementations in `tools.py`.
+
+Validation:
+- Opera GX: closing the current tab and closing all tabs both worked.
+- Google Chrome: closing the current tab and closing all tabs both worked.
+- In both browsers, closing all tabs reopened the same browser with a fresh `about:blank` page.
+
+Specific tab selection by website or page title has not yet been implemented.
+
+## 2026-12-13: Decision — universal browser integration
+
+Decision: Use a shared browser extension based on the WebExtensions API to provide NOVA with cross-browser tab management.
+
+Reasoning:
+Different browsers have different internal architectures and browser-specific APIs. Rather than building separate browser-management implementations into NOVA, a shared extension will provide a consistent interface.
+
+Proposed architecture:
+- NOVA handles voice recognition, intent understanding and command routing.
+- A shared WebExtensions-based extension identifies and manages browser tabs.
+- Native messaging provides communication between the NOVA desktop application and the extension.
+
+Initial target browsers:
+- Google Chrome
+- Opera GX
+- Mozilla Firefox
+- Microsoft Edge
+
+Planned capabilities:
+- Retrieve open tab titles and URLs.
+- Find tabs using a website name, URL or page title.
+- Close a specific matching tab.
+- Support clarification when multiple tabs match a request.
+
+Distribution consideration:
+The eventual NOVA installer should detect supported browsers and guide users through extension installation and permissions. Users should not need to manually configure ports, edit YAML files or troubleshoot the integration.
+
+This architecture has been agreed upon but has not yet been implemented.

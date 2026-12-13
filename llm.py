@@ -1,4 +1,4 @@
-# llm.py
+
 """Ollama tool-calling wrapper — config-driven, not hardcoded."""
 
 import requests
@@ -73,8 +73,44 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "browser_close_tab",
+            "description": (
+                "Close the currently selected tab in whichever supported "
+                "browser window is currently focused. Use this when the user "
+                "asks to close this tab, the current tab, or the active tab. "
+                "Do not close the entire browser."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "browser_close_all_tabs",
+            "description": (
+                "Close all tabs in the currently focused supported browser "
+                "by closing its window, then reopen that same browser with "
+                "a fresh blank tab. The browser must remain open afterwards. "
+                "Use this when the user asks to close all tabs or every tab."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "unsupported_request",
-            "description": "Use when the user's request cannot be performed by any available tool",
+            "description": (
+                "Use when the user's request cannot be performed by any available tool."
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {"reason": {"type": "string"}},
@@ -82,29 +118,27 @@ TOOLS = [
             },
         },
     },
-
     {
-    "type": "function",
-    "function": {
-        "name": "spotify_play",
-        "description": "Resume/play music in Spotify",
-        "parameters": {"type": "object", "properties": {}, "required": []},
+        "type": "function",
+        "function": {
+            "name": "spotify_play",
+            "description": "Resume or play music in Spotify.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
     },
-
-    },
-        {
+    {
         "type": "function",
         "function": {
             "name": "spotify_pause",
-            "description": "Pause music in Spotify",
+            "description": "Pause music in Spotify.",
             "parameters": {"type": "object", "properties": {}, "required": []},
-     },
+        },
     },
     {
         "type": "function",
         "function": {
             "name": "spotify_next",
-            "description": "Skip to the next track in Spotify",
+            "description": "Skip to the next track in Spotify.",
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },
@@ -112,7 +146,69 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "spotify_previous",
-            "description": "Go back to the previous track in Spotify",
+            "description": "Go back to the previous track in Spotify.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_restart",
+            "description": (
+                "Restart the currently playing song from the beginning. "
+                "Use for requests such as 'restart this song', 'start the song again' "
+                "or 'play this track from the beginning'. Do not use for repeat mode."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_repeat_track",
+            "description": (
+                "Enable repeat-one mode in Spotify so the current song repeats. "
+                "Use when the user asks to repeat or loop the current song."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_repeat_context",
+            "description": (
+                "Enable repeat-context mode in Spotify so the current playlist, "
+                "album or listening context repeats. Use when the user asks to "
+                "repeat the playlist or album, not just the current song."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_repeat_off",
+            "description": (
+                "Turn repeat mode off in Spotify, whether it is repeating one "
+                "song or the current playlist/album."
+            ),
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_shuffle_on",
+            "description": "Enable shuffle mode in Spotify.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "spotify_shuffle_off",
+            "description": "Disable shuffle mode in Spotify.",
             "parameters": {"type": "object", "properties": {}, "required": []},
         },
     },
@@ -121,14 +217,37 @@ TOOLS = [
 SYSTEM_PROMPT = (
     "You control tools on the user's computer. "
     "Choose the tool that best matches the user's requested action. "
+
     "For application actions, pass the application name exactly as "
     "the user said it, including aliases or abbreviations. "
     "Nova will resolve configured aliases and application paths. "
     "Do not refuse an application request because you do not know "
     "the Windows executable name or path. "
+
     "Use browser_open_site when the user names a specific website or "
     "service to open directly. Use browser_search when they want to "
     "search for something. "
+
+    "For browser tab management, use browser_close_tab when the user "
+    "asks to close this tab, the current tab, or the active tab. "
+    "Use browser_close_all_tabs when the user asks to close all tabs "
+    "or every tab. Both commands operate on whichever supported "
+    "browser window is currently focused, not necessarily the default "
+    "browser. Closing all tabs must leave the same browser open with "
+    "a fresh blank tab. Never use browser_close_all_tabs when the "
+    "user only asks to close one tab. "
+
+    "For Spotify requests, distinguish carefully between these actions: "
+    "spotify_restart restarts the current song from its beginning; "
+    "spotify_repeat_track repeats the current song continuously; "
+    "spotify_repeat_context repeats the current playlist or album; "
+    "spotify_repeat_off disables repeat; "
+    "spotify_shuffle_on enables shuffle; "
+    "spotify_shuffle_off disables shuffle. "
+    "Do not confuse restarting a song with enabling repeat. "
+    "Use spotify_previous only when the user wants to go back to an "
+    "earlier track, and spotify_next when they want to skip forward. "
+
     "If no available tool can perform the requested action, call "
     "unsupported_request with a brief explanation. "
     "Never substitute one tool for a different action. "
@@ -138,9 +257,8 @@ SYSTEM_PROMPT = (
 
 
 def get_tool_call(transcript: str, cfg) -> dict | None:
-    """Returns the first tool call {"name": ..., "arguments": ...} or None
-    if the model didn't produce a usable tool call. Content is intentionally
-    discarded — proven untrustworthy in testing, never surface it."""
+    """Returns the first tool call {"name": ..., "arguments": {}} or None.
+    Model-generated message content is intentionally discarded."""
     try:
         resp = requests.post(
             cfg.ollama_url,
