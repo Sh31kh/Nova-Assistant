@@ -393,71 +393,272 @@ Users must retain control over application permissions, routine approval, execut
 
 ---
 
-# Phase 5 — Intent understanding and intelligent application/service selection
+## Phase 5 — Intent Understanding and Intelligent Application/Service Selection
 
-**Status: Not started / partially overlaps with future core improvements**
+**Status:** Planned
 
-NOVA should understand the outcome the user wants and select the appropriate application, website, service or integration.
+**Objective:**
 
-This is different from simply matching keywords to tools.
+Develop NOVA's ability to understand what the user actually wants, rather than relying on simple keyword matching or predefined voice commands. NOVA should interpret natural language, conversational context, user preferences and the current environment to identify the intended goal, appropriate application or service, and relevant capabilities.
 
-## 5.1 Intelligent application launching
+The system should handle ambiguity intelligently, recognise when clarification is necessary, distinguish one-off instructions from persistent preferences, and communicate its interpretation before taking action where appropriate. It should also understand its own supported capabilities and avoid pretending that unavailable or unsupported functionality exists.
 
-- [ ] Improve application identification and resolution.
-- [ ] Distinguish installed applications from websites and search queries.
-- [ ] Resolve application names to their actual executable, installation or official destination.
-- [ ] Support application aliases and alternative names.
-- [ ] Detect installed applications automatically where possible.
-- [ ] Prefer launching the actual application or service rather than searching Google for it.
-- [ ] Provide a sensible fallback when the requested application is unavailable.
+This phase focuses on understanding and interpreting requests. Detailed action planning, tool selection, task dependencies, execution order and intelligent decision-making will be handled separately in Phase 6.
 
-Example:
+**Dependencies:**
+- Core voice input and transcription functionality.
+- Application detection and application-launching capabilities.
+- Persistent configuration and preference storage.
+- Application permissions and integration availability information.
+- Conversational context and task history.
 
-User: "Open Google Sheets."
+### 5.1 Natural Language and Intent Understanding
 
-Expected behaviour:
-- Identify Google Sheets as the requested service.
-- Open the actual Sheets application or official Sheets website.
-- Do not simply search Google for the words "Google Sheets".
+- [ ] Replace reliance on simple keyword matching with a more flexible natural-language intent understanding system.
+- [ ] Recognise the user's intended goal rather than interpreting commands too literally.
+- [ ] Understand different ways of requesting the same action.
+- [ ] Identify relevant parameters, including application names, services, targets and requested actions.
+- [ ] Distinguish between explicit instructions, implied intentions and assumptions.
+- [ ] Use relevant context to interpret requests, including:
+  - Current NOVA mode (e.g. Game or Work).
+  - Active application and relevant desktop context.
+  - Recent conversational history.
+  - Saved preferences and routines.
+  - Previous instructions within the current task.
+- [ ] Avoid using unrelated context or making assumptions that are not relevant to the request.
+- [ ] Recognise when the user changes topic and avoid carrying irrelevant context into a new request.
 
-This should eventually work for applications and services beyond Google.
+**Expected behaviour:**
 
-## 5.2 Natural-language media discovery
+NOVA should understand that:
+- "Open Google Sheets" means opening Google Sheets rather than performing a Google search.
+- "Put something relaxing on Spotify" requires interpreting the requested mood and selecting an appropriate capability.
+- "Find me something to watch" may require identifying an appropriate supported service or asking where the user wants to look.
 
-- [ ] Support requests such as "Find me something to watch."
-- [ ] Understand whether the user wants recommendations, browsing or immediate playback.
-- [ ] Identify suitable services based on available integrations and installed applications.
-- [ ] Support services such as YouTube, Netflix and relevant anime streaming platforms where technically possible.
-- [ ] Open the appropriate service or application.
-- [ ] Allow clarification when the request is too broad.
-- [ ] Investigate service APIs, authentication and content restrictions.
-- [ ] Avoid claiming content is available on a service without verifying it.
+### 5.2 Conversational Context and Clarification
 
-Example:
+- [ ] Maintain relevant conversational context across follow-up instructions.
+- [ ] Understand references such as:
+  - "Open that one."
+  - "Choose the second option."
+  - "Make it cheaper."
+  - "Ignore the location this time."
+- [ ] Preserve previously established requirements unless the user explicitly changes them.
+- [ ] Recognise when a request is ambiguous or missing important information.
+- [ ] Ask concise follow-up questions when missing information could materially affect the result or action.
+- [ ] Make reasonable assumptions for straightforward, low-consequence requests.
+- [ ] When context strongly suggests an interpretation, communicate the intended interpretation and allow the user to correct it.
+- [ ] Adapt clarification behaviour to the consequences of getting the interpretation wrong.
+- [ ] Distinguish between harmless ambiguity and ambiguity involving potentially destructive or consequential actions.
+- [ ] Require the intended target to be established before carrying out potentially destructive actions.
 
-User: "Find me something to watch."
+**Expected behaviour:**
 
-NOVA should understand that this is a media-discovery request, not automatically a Google search.
+NOVA should not ask unnecessary questions when the intended action is obvious. However, it should not guess when multiple plausible interpretations could produce significantly different outcomes.
 
-Possible outcomes:
-- Open YouTube.
-- Open Netflix.
-- Open a suitable anime streaming service.
-- Ask the user what type of content they want.
+### 5.3 Intent Confidence and Interpretation Validation
 
-## 5.3 Intent and action selection
+- [ ] Introduce an internal confidence assessment for interpreting requests.
+- [ ] Assess confidence in:
+  - The user's overall objective.
+  - The intended application or service.
+  - The requested action.
+  - The relevant parameters and target.
+- [ ] Use confidence levels to influence whether NOVA proceeds, asks for clarification or explains its interpretation.
+- [ ] Avoid allowing high confidence to bypass permissions, security restrictions or required confirmations.
+- [ ] Communicate its interpretation when there is meaningful uncertainty.
+- [ ] Ensure that uncertainty about an action's target prevents unintended execution.
 
-- [ ] Improve intent classification.
-- [ ] Distinguish application-launching requests from web searches.
-- [ ] Distinguish information requests from actions.
-- [ ] Identify when an integration is needed.
-- [ ] Handle ambiguous requests through clarification.
-- [ ] Avoid unnecessary LLM inference where deterministic routing is sufficient.
-- [ ] Ensure mode restrictions are respected when selecting tools.
+**Expected behaviour:**
 
-### Completion criteria
+NOVA should be capable of distinguishing between understanding the general objective and understanding the exact action required. Knowing that the user wants to close something does not necessarily mean knowing which window or tab they intend to close.
 
-NOVA can interpret broad natural-language requests and choose an appropriate destination or action rather than relying on basic keyword matching.
+### 5.4 Speech Recognition and Misinterpretation Handling
+
+- [ ] Improve handling of incorrectly transcribed or misunderstood voice commands.
+- [ ] When transcription or interpretation confidence is insufficient, show the user what NOVA heard or understood.
+- [ ] Allow the user to repeat or correct the request.
+- [ ] Prevent uncertain interpretations from triggering unintended actions.
+- [ ] Preserve the corrected instruction within the current conversation where relevant.
+- [ ] Distinguish speech recognition errors from errors in NOVA's interpretation of an accurately transcribed request.
+
+**Expected behaviour:**
+
+If NOVA hears "close Chrome" when the user actually said "open Chrome", it should not blindly execute the transcription. It should request clarification when it cannot confidently establish the intended action.
+
+### 5.5 Application and Service Selection
+
+- [ ] Develop intelligent selection of applications and services based on user intent.
+- [ ] Resolve natural-language application references to the correct installed application.
+- [ ] Distinguish between applications with similar names or overlapping functionality.
+- [ ] Use saved application preferences when selecting between suitable alternatives.
+- [ ] Consider the current mode, active application and relevant context when selecting an application.
+- [ ] When the intended service is uncertain, choose the most likely interpretation where appropriate, explain the intended choice and allow correction before execution.
+- [ ] Recognise when an application or capability is not supported or available.
+- [ ] Clearly communicate unsupported requests without pretending they have been completed.
+- [ ] Where appropriate, explain what part of a request cannot be performed and offer a supported alternative, such as research or providing relevant links.
+- [ ] Only advertise capabilities that have been implemented and tested reliably.
+
+**Expected behaviour:**
+
+If the user asks NOVA to open their music and both Spotify and YouTube Music are available, NOVA should use relevant preferences and context to determine the likely choice. If the intended service remains uncertain, it should communicate its interpretation and allow the user to correct it.
+
+If the user requests an unsupported action, NOVA should explain the limitation rather than imply that it can perform it.
+
+### 5.6 Application Preferences and Aliases
+
+- [ ] Support user-defined application aliases.
+- [ ] Allow multiple aliases to refer to the same application.
+- [ ] Allow aliases to be created during initial setup and modified later through settings or conversation.
+- [ ] Suggest useful aliases based on detected applications.
+- [ ] Allow users to accept, edit or skip suggested aliases.
+- [ ] Detect ambiguous aliases and request clarification when multiple applications match.
+- [ ] Keep aliases separate from learned application preferences.
+- [ ] Never silently create or modify persistent aliases based on repeated commands.
+- [ ] Support application preferences for common categories, including:
+  - Web browsers.
+  - Music players.
+  - Video players.
+  - Document editors.
+  - Code editors.
+  - Other supported application categories.
+- [ ] Allow users to override saved application preferences for individual requests without changing their persistent defaults.
+
+**Example aliases:**
+
+| Alias | Application |
+|---|---|
+| VAL | VALORANT |
+| Valve | VALORANT |
+| Music | Spotify |
+| My browser | Opera GX |
+| Code editor | Visual Studio Code |
+
+### 5.7 Application Preference Learning
+
+- [ ] Recognise repeated user choices and corrections involving applications and services.
+- [ ] Distinguish one-off requests from sustained changes in user behaviour.
+- [ ] Treat individual overrides as temporary unless the user explicitly requests otherwise.
+- [ ] Recognise when a previously saved preference may no longer reflect the user's behaviour.
+- [ ] Suggest updating a preference when a sufficiently consistent pattern emerges.
+- [ ] Ask for explicit approval before saving or replacing a persistent preference.
+- [ ] Never silently overwrite preferences configured by the user.
+- [ ] Keep application-specific preferences separate from general preferences.
+- [ ] Ensure that one-off instructions do not overwrite persistent preferences.
+
+**Expected behaviour:**
+
+If the user normally uses Opera GX but occasionally requests Chrome, NOVA should treat those requests as exceptions. If Chrome becomes the user's frequent choice over time, NOVA may suggest updating the saved preference, but must ask first.
+
+### 5.8 Default Application Awareness
+
+- [ ] Where supported, identify whether a preferred application is currently configured as the Windows default for relevant file types or protocols.
+- [ ] Recognise when a user's preferred application differs from the current Windows default.
+- [ ] Offer to open the relevant Windows Default Apps settings when changing the default would be useful.
+- [ ] Require the user to make and confirm system-level changes themselves.
+- [ ] Do not require an application to be the Windows default before NOVA can launch it directly.
+- [ ] Apply this behaviour consistently across supported application categories rather than limiting it to web browsers.
+- [ ] Avoid assuming that every application category has one universal default setting.
+
+**Expected behaviour:**
+
+If the user consistently prefers Opera GX while Chrome remains their Windows default browser, NOVA may offer to open the relevant Windows settings. The user remains responsible for making the change.
+
+### 5.9 Application Detection and Integration Awareness
+
+- [ ] Integrate with the application detection and permission system established during earlier development phases.
+- [ ] Identify installed applications and their basic launch information.
+- [ ] Identify supported integrations and capabilities for detected applications.
+- [ ] Present available capabilities to the user during setup.
+- [ ] Require explicit permission before enabling application access.
+- [ ] Distinguish between:
+  - **Detected:** The application is installed.
+  - **Available:** NOVA has successfully established the relevant integration.
+  - **Unavailable:** The application exists, but the integration is not currently working.
+  - **Not supported:** NOVA does not currently support the requested capability.
+- [ ] Do not treat application detection as permission to access or control it.
+- [ ] Keep detection and integration checks within the scope of explicitly authorised setup and supported functionality.
+- [ ] Do not independently inspect applications beyond what is required and authorised.
+- [ ] If an application or integration stops working, report the issue and explain what is known.
+- [ ] Do not independently rediscover applications, inspect their files or attempt alternative integration methods without an explicit user request.
+- [ ] Allow the user to request troubleshooting or rediscovery when necessary.
+
+**Example:**
+
+During setup, NOVA may identify Spotify's supported playback controls and Opera GX's supported browser controls. It should present these capabilities and let the user decide whether to grant access.
+
+If Spotify is installed but its integration cannot be established, NOVA should report that it is detected but unavailable. It should not automatically probe alternative integration methods.
+
+### 5.10 Guided First-Run Personalisation
+
+- [ ] Introduce a guided first-run setup wizard that establishes the user's initial preferences.
+- [ ] Divide setup into essential configuration and optional personalisation.
+- [ ] Include application detection and permission selection.
+- [ ] Allow users to select preferred applications for common categories.
+- [ ] Suggest useful application aliases and allow users to configure them.
+- [ ] Include basic voice and input preferences.
+- [ ] Offer optional configuration for modes, notification behaviour, integrations and additional preferences.
+- [ ] Allow users to skip optional sections.
+- [ ] Explain what each preference controls.
+- [ ] Make all setup preferences accessible and editable later through NOVA's settings.
+- [ ] Avoid making the setup process unnecessarily lengthy or requiring users to configure every available feature.
+- [ ] Treat preferences explicitly configured during setup as authoritative over subsequently inferred preferences.
+- [ ] Allow NOVA to recognise changes in behaviour and suggest updating preferences, subject to user approval.
+
+**Expected behaviour:**
+
+The setup wizard should establish a useful starting profile rather than attempting to configure every aspect of NOVA. Users should be able to personalise further over time through normal use.
+
+### 5.11 Contextual Feedback and User Communication
+
+- [ ] Communicate NOVA's interpretation and relevant progress clearly.
+- [ ] Adapt feedback to the current mode and the user's configured notification preferences.
+- [ ] Support voice feedback, desktop notifications and a task interface.
+- [ ] Allow users to configure which communication methods are used.
+- [ ] Provide brief progress updates for routine, low-importance events.
+- [ ] Provide more detailed explanations and request input when review or approval is required.
+- [ ] Clearly explain significant failures, blocked actions and their implications.
+- [ ] Avoid interrupting users unnecessarily, particularly during gameplay or conversations.
+- [ ] Ensure that feedback and notification importance never grant permission to perform an action.
+
+**Expected behaviour:**
+
+NOVA should adapt its communication to the user's current activity. For example, non-essential voice feedback may be suppressed during Game mode, while important issues remain visible through the configured notification methods.
+
+### 5.12 Separation from Execution Decision-Making
+
+- [ ] Keep intent understanding separate from the execution-planning system developed in Phase 6.
+- [ ] Phase 5 should establish:
+  - What the user wants to achieve.
+  - Which application, service or capability is appropriate.
+  - Which preferences and context are relevant.
+  - Whether clarification is necessary.
+  - Whether the requested capability is supported and available.
+- [ ] Pass a structured interpretation of the user's request to Phase 6.
+- [ ] Avoid duplicating execution-planning responsibilities within the intent understanding system.
+- [ ] Ensure Phase 6 can make execution decisions without having to independently reinterpret the original user request.
+
+**Architectural distinction:**
+
+Phase 5 determines what the user wants and identifies the appropriate capabilities. Phase 6 determines how to achieve the objective, including tool selection, task breakdown, dependencies, execution order, parallel operations and failure handling.
+
+### Completion Criteria
+
+- [ ] NOVA can interpret a range of natural-language requests without relying solely on predefined keywords.
+- [ ] NOVA can use relevant conversational context and saved preferences to resolve requests.
+- [ ] NOVA can identify ambiguity and ask appropriate clarification questions.
+- [ ] NOVA can recognise and safely handle uncertain speech transcriptions and misunderstood instructions.
+- [ ] NOVA can distinguish between user intent, assumptions and explicit instructions.
+- [ ] NOVA can select appropriate applications and services based on intent, context and preferences.
+- [ ] NOVA supports user-defined application aliases and persistent application preferences.
+- [ ] NOVA can recognise repeated preference changes and request approval before saving them.
+- [ ] NOVA can identify relevant Windows default application settings and offer appropriate guidance.
+- [ ] NOVA can distinguish detected applications from available integrations and supported capabilities.
+- [ ] NOVA respects application permissions and does not independently inspect or recover integrations beyond authorised functionality.
+- [ ] NOVA provides a guided first-run setup experience with optional personalisation.
+- [ ] NOVA adapts feedback to the user's current mode and configured notification preferences.
+- [ ] NOVA can pass a structured interpretation of user requests to Phase 6 without duplicating its execution-planning responsibilities.
+- [ ] All advertised capabilities are implemented and tested sufficiently to be presented as supported functionality.
 
 ---
 
@@ -465,120 +666,152 @@ NOVA can interpret broad natural-language requests and choose an appropriate des
 
 **Status: Not started / design required**
 
-Develop a consistent approach for determining what matters to NOVA, how requests should be handled and how development priorities should be chosen.
+Develop a consistent central decision-making framework for determining how NOVA handles requests, selects actions and evaluates priorities. Establish a separate approach for deciding which features should be developed next.
 
 ## 6.1 NOVA runtime decisions
 
-- [ ] Establish a decision-making framework for choosing actions.
-- [ ] Consider user intent, current mode, available tools and permissions.
-- [ ] Consider task importance and urgency where relevant.
+- [ ] Establish a central decision-making framework for evaluating requests and choosing actions.
+- [ ] Consider user intent, current mode, available tools, permissions and relevant context.
+- [ ] Consider task importance, urgency and risk where relevant.
 - [ ] Determine when NOVA should act, ask for clarification or request confirmation.
-- [ ] Ensure higher-priority safety and permission restrictions cannot be overridden by ordinary user requests.
-- [ ] Avoid unnecessary LLM calls when a simpler decision mechanism is sufficient.
+- [ ] Ensure higher-priority security, safety and permission restrictions cannot be overridden by ordinary user requests.
+- [ ] Avoid unnecessary LLM calls when deterministic logic or simpler decision mechanisms are sufficient.
+- [ ] Keep decision-making centralised while individual components remain responsible for their technical execution.
+- [ ] Ensure decision-making follows the agreed principles and user-configured autonomy settings.
 
 ## 6.2 Project prioritisation
 
-- [ ] Establish criteria for deciding which features are important.
-- [ ] Consider user value, feasibility, dependencies, reliability and maintenance cost.
-- [ ] Avoid building features simply because they are technically interesting.
+- [ ] Establish consistent criteria for deciding which features should be developed.
+- [ ] Consider user value, usefulness, technical feasibility, dependencies and development effort.
+- [ ] Consider reliability, maintenance costs and long-term architectural implications.
 - [ ] Prioritise capabilities that strengthen NOVA's core purpose.
-- [ ] Revisit priorities as the project develops.
+- [ ] Avoid building features simply because they are technically interesting.
+- [ ] Allow priorities to be reviewed as the project develops.
+- [ ] Allow NOVA to recommend development priorities, but require explicit developer approval before changing the roadmap.
 
 ### Completion criteria
 
-NOVA has a documented decision framework for runtime behaviour and a consistent approach to prioritising future development.
+NOVA has a documented central decision-making framework for runtime behaviour and a consistent approach to evaluating development priorities. Runtime decisions respect permissions, security boundaries and user-configured autonomy. The developer retains final authority over project priorities and roadmap changes.
 
 ---
 
 # Phase 7+ — Future integrations and product development
 
-**Status: Backlog / not planned in detail**
+**Status: Backlog / long-term development**
+
+A flexible backlog for potential future capabilities, integrations and product improvements. Items are not guaranteed features or fixed commitments. Priorities may change as NOVA develops, based on practical use cases, testing results and developer decisions.
 
 ## 7.1 Additional integrations
 
-- [ ] Maps integration.
-- [ ] Discord integration, if not selected in Phase 3.
-- [ ] OBS / Streamlabs integration.
-- [ ] Steam integration.
-- [ ] Additional browser automation through Playwright.
+**Status: Backlog / subject to change**
+
+Potential integrations include:
+
+- [ ] Maps and location services.
+- [ ] Discord.
+- [ ] OBS / Streamlabs.
+- [ ] Steam.
+- [ ] Additional browser automation, potentially using Playwright.
+- [ ] Other applications or services identified through practical use.
+
+Integration priorities should be based on genuine use cases, technical feasibility, security, reliability and maintenance requirements.
+
+The list is not exhaustive. Integrations can be added, removed or replaced as NOVA develops. Spotify is currently implemented; the remaining items are possibilities, not confirmed development commitments.
 
 ## 7.2 Setup wizard and onboarding
 
-- [ ] Build a first-run setup wizard.
-- [ ] Detect available hardware and system capabilities.
-- [ ] Detect installed applications and supported browsers.
-- [ ] Guide users through model installation and configuration.
-- [ ] Guide users through browser extension installation.
-- [ ] Validate integration connections.
-- [ ] Provide useful setup and troubleshooting messages.
-- [ ] Avoid requiring users to manually edit configuration files.
+**Status: Planned**
+
+Develop a user-friendly first-run setup experience so NOVA can be installed and configured by people other than its developer.
+
+- [ ] Detect available hardware and relevant system capabilities.
+- [ ] Detect installed applications and browsers.
+- [ ] Guide users through installing or selecting a suitable local AI model.
+- [ ] Guide browser extension installation where required.
+- [ ] Configure application permissions and preferred applications.
+- [ ] Validate integrations and identify setup problems.
+- [ ] Provide clear setup, troubleshooting and recovery guidance.
+- [ ] Avoid requiring users to manually edit configuration files or configure technical settings wherever practical.
+- [ ] Separate essential setup from optional personalisation and advanced configuration.
 
 ## 7.3 Third-party plugin system
 
-- [ ] Investigate third-party plugin support.
-- [ ] Define plugin installation and discovery.
-- [ ] Define plugin permissions and security boundaries.
-- [ ] Establish compatibility and versioning.
-- [ ] Build only when the internal integration pattern is mature.
+**Status: Parked / not approved**
+
+Do not develop a third-party plugin system at this stage.
+
+Reconsider only after NOVA's core functionality is stable and extensive alpha and beta testing has taken place.
+
+Any future consideration must account for:
+
+- Security and permission boundaries.
+- Compatibility and version management.
+- Developer requirements and integration standards.
+- Enforcement of NOVA's core principles and behavioural rules.
+- Quality control and potential risks introduced by external developers.
+
+The developer retains full authority over whether third-party integrations are ever supported.
 
 ## 7.4 Provider abstraction
 
-- [ ] Consider abstraction across LLM providers and services.
-- [ ] Avoid generic provider interfaces without a second concrete use case.
-- [ ] Introduce abstraction when multiple real providers justify it.
+**Status: Parked / revisit later**
+
+Do not introduce generic provider abstractions prematurely.
+
+- [ ] Reassess whether interchangeable AI model, speech or service providers would provide meaningful value.
+- [ ] Consider abstraction only when multiple concrete providers or use cases justify it.
+- [ ] Avoid unnecessary interfaces and architectural complexity.
 
 ## 7.5 Packaging and distribution
 
-- [ ] Investigate PyInstaller versus Nuitka.
-- [ ] Build a Windows installer.
-- [ ] Package required runtime dependencies appropriately.
-- [ ] Handle model installation and updates.
-- [ ] Handle configuration and user data safely.
-- [ ] Implement an update mechanism.
-- [ ] Test installation and upgrades on clean Windows environments.
+**Status: Planned / dependent on core stability**
 
-## 7.6 Open-source project polish
+Prepare NOVA for installation and testing on other Windows machines.
 
-- [ ] Complete README with installation and usage instructions.
-- [ ] Choose an appropriate open-source licence and add LICENSE.
-- [ ] Create SECURITY.md.
-- [ ] Create CONTRIBUTING.md.
-- [ ] Create CHANGELOG.md.
-- [ ] Add privacy documentation explaining local processing, network connections and stored data.
-- [ ] Document supported hardware and operating systems.
-- [ ] Document known limitations and troubleshooting.
+- [ ] Evaluate packaging options, including PyInstaller and Nuitka.
+- [ ] Develop a Windows installer.
+- [ ] Handle dependencies and local model installation.
+- [ ] Keep user configuration and data separate from application files.
+- [ ] Consider a reliable update mechanism.
+- [ ] Test installation, operation and removal on clean Windows systems.
+- [ ] Ensure setup does not depend on the developer's personal machine configuration.
 
----
+Packaging should follow sufficient core development and testing.
 
-# Development principles
+## 7.6 Documentation, licensing and distribution model
 
-1. **General-purpose first:** NOVA must not be architected exclusively around gaming.
-2. **Local-first:** Prefer local processing and minimise unnecessary external dependencies.
-3. **Hardware-aware:** Measure resource consumption before introducing persistent background processes.
-4. **Build from real examples:** Implement real integrations before generalising their architecture.
-5. **Modular architecture:** Separate core assistant functionality from integrations.
-6. **Context-aware behaviour:** Modes should control input methods, tools and application permissions.
-7. **Security by design:** Protect authentication, permissions, automation execution and third-party extensions.
-8. **Test before expanding:** Validate each feature before building on top of it.
-9. **Document decisions:** Record architectural reasoning in DECISIONS.md.
-10. **Avoid unnecessary refactoring:** Preserve working functionality unless a demonstrated problem justifies changing it.
-11. **User-friendly distribution:** NOVA should eventually be usable without manually editing Python files, YAML configuration or ports.
-12. **Maintain the roadmap:** Update progress, dependencies and priorities as development continues.
+**Status: Partially planned / commercial direction undecided**
 
----
+Maintain the documentation needed to support NOVA's development, testing and eventual distribution.
 
-# Progress tracking rules
+- [ ] Maintain clear README and installation instructions.
+- [ ] Create security and privacy documentation.
+- [ ] Document local processing, network access and data handling.
+- [ ] Maintain a changelog.
+- [ ] Document hardware requirements, supported environments and known limitations.
+- [ ] Provide troubleshooting guidance.
+- [ ] Revisit licensing, source-code availability and contribution policies once NOVA's longer-term direction is clearer.
+
+NOVA may eventually become part of a commercial or paid service. Do not assume it will be open-source or accept public contributions without a deliberate decision.
+
+Track the licences and distribution requirements of dependencies, models and integrations throughout development.
+
+## Development principles
+
+Refer to `PRINCIPLES.md` as the authoritative source for NOVA's development principles. Do not maintain a separate duplicate list here.
+
+## Progress and prioritisation
 
 - `[x]` Completed and tested.
 - `[ ]` Not completed.
-- **In progress** — actively being developed.
-- **Parked** — intentionally deferred.
-- **Blocked** — waiting on a dependency.
+- `In progress` — actively being developed.
+- `Parked` — deliberately postponed.
+- `Blocked` — unable to proceed due to an unresolved dependency or issue.
 
-Features must not be marked complete simply because an initial implementation exists. Testing and validation are required.
+An initial implementation does not count as complete. Features must be sufficiently tested and verified against their intended requirements.
 
-The roadmap is a guide, not a requirement to implement every feature. Priorities can change, but changes should be deliberate and documented.
+This backlog is a guide, not a fixed development contract. Priorities can change through deliberate discussion and developer approval.
 
-**Current next priority:** Phase 2 — Universal browser integration.
+## Long-term vision
 
-**Long-term objective:** A general-purpose, context-aware desktop assistant that can understand requests, interact with applications and services, and automate workflows across different environments.
+Develop NOVA into a general-purpose, context-aware desktop assistant capable of understanding requests, interacting with applications and services, and automating useful workflows while remaining local-first, secure, resource-conscious and under user control.
