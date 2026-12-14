@@ -594,3 +594,35 @@ Distribution consideration:
 The eventual NOVA installer should detect supported browsers and guide users through extension installation and permissions. Users should not need to manually configure ports, edit YAML files or troubleshoot the integration.
 
 This architecture has been agreed upon but has not yet been implemented.
+
+## 2026-12-14: Browser tab management — named-tab selection implemented and tested
+
+Implemented named browser tab management, allowing NOVA to find and close tabs using a website name, domain or page title.
+
+Added `browser_close_named_tab` to `tools.py` and updated `llm.py` with its tool definition and routing instructions.
+
+Implemented a shared browser extension communication flow through `browser_client.py`, supporting tab retrieval, matching and closing across connected browsers.
+
+Selection behaviour:
+- If one matching tab is found, NOVA closes it directly.
+- If multiple tabs match across browsers, NOVA asks the user which browser to use.
+- If multiple tabs match within one browser, NOVA asks the user which tab to close.
+- Users can identify tabs using their number, ordinal or a distinctive part of the page title.
+- An explicit plural request closes all matching tabs.
+- If the user cancels, NOVA should leave the tabs untouched.
+- Tab information is refreshed before closing to prevent stale tab IDs from targeting the wrong tab.
+
+Supported browsers currently include:
+- Google Chrome
+- Opera GX
+
+Validation:
+- Closing a uniquely matching GitHub tab worked.
+- Matching YouTube tabs across Chrome and Opera GX worked.
+- Browser selection correctly targeted the chosen browser.
+- Multiple matching tabs in one browser were presented for selection.
+- Selecting the second tab using "the second one" worked.
+- Spoken cardinal number selection was fixed to handle punctuation, such as "Two."
+- The selected tab was closed without affecting the other matching tabs.
+
+Cancellation and explicit plural requests still require final validation.

@@ -9,6 +9,7 @@ import os
 import time
 import ctypes
 from ctypes import wintypes
+from browser_client import browser_request
 
 import keyboard
 from spotify_client import send_command
@@ -128,6 +129,130 @@ def browser_close_tab() -> dict:
     return {
         "success": True,
         "message": "Closed the current browser tab.",
+    }
+
+
+def browser_close_named_tab(target: str, close_all: bool = False) -> dict:
+    """Find matching tabs and safely handle ambiguous selections."""
+
+    result = browser_request(
+        "find_tabs",
+        {"target": target},
+        timeout=5,
+    )
+
+    if not result.get("success"):
+        return {
+            "success": False,
+            "message": f"Couldn't retrieve browser tabs: {result.get('error', 'Unknown error')}",
+        }
+
+    matches = result.get("tabs", [])
+
+    if not matches:
+        return {
+            "success": False,
+            "message": f"I couldn't find any tabs matching {target}.",
+        }
+
+    # Explicitly requested all matching tabs.
+    if close_all:
+        closed = 0
+
+        for tab in matches:
+            response = browser_request(
+                "close_tab",
+                {
+                    "browser": tab["browser"],
+                    "tab_id": tab["id"],
+                },
+                timeout=5,
+            )
+
+            if response.get("success"):
+                closed += 1
+
+        return {
+            "success": closed == len(matches),
+            "message": (
+                f"Closed {closed} of {len(matches)} matching tabs."
+            ),
+        }
+
+    browsers = {}
+
+    for tab in matches:
+        browsers.setdefault(tab["browser"], []).append(tab)
+
+    # Multiple browsers: ask which browser first.
+    if len(browsers) > 1:
+        descriptions = []
+
+        for browser, tabs in browsers.items():
+            titles = ", ".join(
+                tab["title"] or "Untitled tab"
+                for tab in tabs
+            )
+            browser_name = browser.title()
+            descriptions.append(f"{browser_name}: {titles}")
+
+        return {
+            "success": False,
+            "requires_selection": True,
+            "selection_type": "browser",
+            "matches": matches,
+            "message": (
+                f"I found matching tabs in {len(browsers)} browsers. "
+                "Which browser should I use? "
+                + ". ".join(descriptions)
+            ),
+        }
+
+    # Only one browser, but multiple matching tabs.
+    browser, browser_tabs = next(iter(browsers.items()))
+
+    if len(browser_tabs) > 1:
+        descriptions = [
+            f"{i}. {tab['title'] or 'Untitled tab'}"
+            for i, tab in enumerate(browser_tabs, start=1)
+        ]
+
+        return {
+            "success": False,
+            "requires_selection": True,
+            "selection_type": "tab",
+            "matches": browser_tabs,
+            "message": (
+                f"I found {len(browser_tabs)} matching tabs in "
+                f"{browser.title()}. Which one should I close? "
+                + ". ".join(descriptions)
+            ),
+        }
+
+    # Exactly one match: close it directly.
+    tab = browser_tabs[0]
+
+    response = browser_request(
+        "close_tab",
+        {
+            "browser": tab["browser"],
+            "tab_id": tab["id"],
+        },
+        timeout=5,
+    )
+
+    if response.get("success"):
+        return {
+            "success": True,
+            "message": f"Closed your {target} tab.",
+        }
+
+    return {
+        "success": False,
+        "message": response.get(
+            "error",
+            "Couldn't close that tab. Please refresh the matches.",
+        ),
     }
 
 
@@ -329,4 +454,5 @@ TOOL_REGISTRY = {
     "spotify_shuffle_on": spotify_shuffle_on,
     "spotify_shuffle_off": spotify_shuffle_off,
     "unsupported_request": unsupported_request,
+    "browser_close_named_tab": browser_close_named_tab,
 }

@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import numpy as np
 import sounddevice as sd
+import unicodedata
 
 VOICE_DIR = Path(__file__).parent / "piper_voices"
 
@@ -12,7 +13,16 @@ def speak(text: str, cfg):
     if not text:
         return
 
+    # Remove characters that eSpeak cannot reliably phonemize.
+    text = "".join(
+        char for char in text
+        if unicodedata.category(char) not in {"So", "Sk"}
+        and char not in {"\ufe0f", "\u200d", "\u20e3"}
+        and not 0xD800 <= ord(char) <= 0xDFFF
+    )
+
     voice_path = VOICE_DIR / cfg.tts_voice_model
+
 
     result = subprocess.run(
         ["piper", "--model", str(voice_path),

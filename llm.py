@@ -90,6 +90,34 @@ TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "browser_close_named_tab",
+            "description": (
+                "Find and close browser tabs matching a website, domain or page title. "
+                "Use when the user names a specific website or page, such as "
+                "'close my YouTube tab' or 'close my GitHub tab'. "
+                "Set close_all to true ONLY when the user explicitly asks to close "
+                "all matching tabs or uses a clear plural request. "
+                "Do not use for requests to close the current or active tab."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target": {
+                        "type": "string",
+                        "description": "The website, domain or page title to match."
+                    },
+                    "close_all": {
+                        "type": "boolean",
+                        "description": "True only when the user explicitly requests all matching tabs."
+                    }
+                },
+                "required": ["target", "close_all"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "browser_close_all_tabs",
             "description": (
                 "Close all tabs in the currently focused supported browser "
@@ -228,14 +256,25 @@ SYSTEM_PROMPT = (
     "service to open directly. Use browser_search when they want to "
     "search for something. "
 
-    "For browser tab management, use browser_close_tab when the user "
-    "asks to close this tab, the current tab, or the active tab. "
-    "Use browser_close_all_tabs when the user asks to close all tabs "
-    "or every tab. Both commands operate on whichever supported "
-    "browser window is currently focused, not necessarily the default "
-    "browser. Closing all tabs must leave the same browser open with "
-    "a fresh blank tab. Never use browser_close_all_tabs when the "
-    "user only asks to close one tab. "
+    "For browser tab management, distinguish between active tabs, "
+    "named tabs and all tabs. "
+
+    "Use browser_close_tab when the user asks to close this tab, "
+    "the current tab or the active tab. "
+
+    "Use browser_close_named_tab when the user identifies a website, "
+    "domain or page title they want closed. Pass the identifying target. "
+    "Set close_all to true only when the user explicitly asks to close "
+    "all matching tabs. Otherwise set it to false. "
+
+    "Python handles matching and selection. Never guess which matching "
+    "tab the user intends. "
+
+    "Use browser_close_all_tabs when the user asks to close every tab "
+    "in the currently focused browser window. This must leave the browser "
+    "open with a fresh blank tab. "
+
+    "Never confuse closing all matching tabs with closing all browser tabs. "
 
     "For Spotify requests, distinguish carefully between these actions: "
     "spotify_restart restarts the current song from its beginning; "
